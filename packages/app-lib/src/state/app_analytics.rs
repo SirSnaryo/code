@@ -1,74 +1,16 @@
-use modrinth_app_analytics_sdk::types::enums::{AppArch, AppOs};
-use modrinth_app_analytics_sdk::types::event::AppEventType;
-use modrinth_app_analytics_sdk::{AppAnalytics, AppAnalyticsParameters};
+use modrinth_app_analytics_sdk::AppAnalytics;
 use sqlx::SqlitePool;
-use tracing::info;
-use url::Url;
 use uuid::Uuid;
-
-/// Endpoint the app sends batches of analytics events to.
-const PUSH_URL: &str =
-    concat!(env!("MODRINTH_API_BASE_URL"), "analytics/app-events");
 
 /// Starts the analytics client, opted out when `telemetry` is disabled.
 ///
-/// The stored installation ID is created when `telemetry` is enabled and
-/// deleted when it is disabled, on every platform.
-///
-/// Returns `None` when the app runs on an OS or CPU architecture analytics
-/// events can't describe, or when the client can't be set up. Analytics never
-/// block the app from starting.
+/// Telemetry has been removed from this fork, so this always returns `None`
+/// and no analytics events are ever collected or sent.
 pub(crate) async fn init(
-    pool: &SqlitePool,
-    telemetry: bool,
+    _pool: &SqlitePool,
+    _telemetry: bool,
 ) -> Option<AppAnalytics> {
-    let installation_id = match sync_installation_id(pool, telemetry).await {
-        Ok(installation_id) => installation_id,
-        Err(error) => {
-            tracing::warn!("Failed to set up analytics: {error}");
-            return None;
-        }
-    };
-
-    let (Some(os), Some(arch)) = (AppOs::current(), AppArch::current()) else {
-        tracing::info!(
-            os = std::env::consts::OS,
-            arch = std::env::consts::ARCH,
-            "Analytics are not supported on this platform"
-        );
-        return None;
-    };
-
-    let params = async {
-        crate::Result::Ok(AppAnalyticsParameters {
-            push_url: Url::parse(PUSH_URL)?,
-            installation_id,
-            user_agent: crate::launcher_user_agent(),
-            os,
-            arch,
-            app_version: env!("CARGO_PKG_VERSION").into(),
-        })
-    };
-
-    match params.await {
-        Ok(params) => {
-            let a = AppAnalytics::new(params).await;
-            info!(analytics.url = PUSH_URL, "Initialized app analytics");
-            a.add_event(modrinth_app_analytics_sdk::create_event(
-                "Generic",
-                AppEventType::AppStart {
-                    arch,
-                    os,
-                    app_version: env!("CARGO_PKG_VERSION").into(),
-                },
-            ));
-            Some(a)
-        }
-        Err(error) => {
-            tracing::warn!("Failed to set up analytics: {error}");
-            None
-        }
-    }
+    None
 }
 
 /// Replaces this installation's analytics ID with a new UUIDv4 and returns
