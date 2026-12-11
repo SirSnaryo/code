@@ -1,5 +1,11 @@
 * text=auto eol=lf
 
+# build.bat must be checked out with Windows CRLF line endings, otherwise
+# cmd.exe silently fails to run it (the "* text=auto eol=lf" rule above
+# would otherwise normalize it to LF and the launcher build script would
+# close instantly on launch).
+build.bat text eol=crlf
+
 # Excludes locale files that have been automatically trimmed during prepr
 # from the diff viewer + diff calculation on GitHub.
 **/locales/*/index.json linguist-generated=true
