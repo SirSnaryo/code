@@ -16,8 +16,7 @@
 			"windows": {
 				"nsis": {
 					"installMode": "currentUser",
-					"installerHooks": "./nsis/hooks.nsi",
-					"deleteAppDataOnUninstall": false
+					"installerHooks": "./nsis/hooks.nsi"
 				}
 			},
 		"longDescription": "",
