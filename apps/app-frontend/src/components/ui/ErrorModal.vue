@@ -170,7 +170,7 @@ const debugInfo = computed(() => error.value?.message ?? error.value ?? 'No erro
 const crashSuggestions = computed(() => {
 	const msg = String(error.value?.message ?? error.value ?? '').toLowerCase()
 	if (!msg || errorType.value !== 'unknown') return []
-	const suggestions: string[] = []
+	const suggestions = []
 	if (msg.includes('java') && (msg.includes('not found') || msg.includes('missing') || msg.includes('no java') || msg.includes('invalid java') || msg.includes('java_home'))) {
 		suggestions.push('Java may be missing or misconfigured. Check the instance Java settings (or install the right Java version) and try again.')
 	}
