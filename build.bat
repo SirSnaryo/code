@@ -3,9 +3,12 @@ setlocal
 title Modrinth Launcher build
 pushd "%~dp0"
 
+for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANCH=%%b"
+if "%BRANCH%"=="" set "BRANCH=unknown"
+
 echo ============================================================
 echo  Modrinth App - ad-free fork build
-echo  Branch: arena/dc2fc173-code
+echo  Branch: %BRANCH%
 echo ============================================================
 echo.
 
