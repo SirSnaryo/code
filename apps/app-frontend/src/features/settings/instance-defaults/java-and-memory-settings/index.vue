@@ -22,6 +22,9 @@ const { settings, settingsQuery } = useDefaultInstanceSettings(
 	}),
 )
 
+const PERFORMANCE_JVM_ARGS =
+	'-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+DisableExplicitGC -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:+PerfDisableSharedMem'
+
 const messages = defineMessages({
 	javaInstallationsTitle: {
 		id: 'app.settings.tabs.java-installations',
@@ -47,6 +50,27 @@ const messages = defineMessages({
 		id: 'app.settings.default-instance-options.java-arguments.description',
 		defaultMessage: 'Arguments passed to Java when launching an instance.',
 	},
+	performancePresetTitle: {
+		id: 'app.settings.default-instance-options.performance-preset.title',
+		defaultMessage: 'Performance mode (launcher-side)',
+	},
+	performancePresetDescription: {
+		id: 'app.settings.default-instance-options.performance-preset.description',
+		defaultMessage:
+			'Applies a strong, safe G1GC JVM argument preset for smoother Minecraft performance. No mods installed. You can clear it anytime.',
+	},
+	performancePresetApply: {
+		id: 'app.settings.default-instance-options.performance-preset.apply',
+		defaultMessage: 'Apply performance preset',
+	},
+	performancePresetClear: {
+		id: 'app.settings.default-instance-options.performance-preset.clear',
+		defaultMessage: 'Clear preset',
+	},
+	performancePresetActive: {
+		id: 'app.settings.default-instance-options.performance-preset.active',
+		defaultMessage: 'Performance preset is active.',
+	},
 	environmentVariablesTitle: {
 		id: 'app.settings.default-instance-options.environment-variables.title',
 		defaultMessage: 'Environment variables',
@@ -60,6 +84,16 @@ const messages = defineMessages({
 		defaultMessage: 'Environment variables set when launching an instance.',
 	},
 })
+
+function applyPerformancePreset() {
+	if (!settings.value) return
+	settings.value.launchArgs = PERFORMANCE_JVM_ARGS
+}
+
+function clearPerformancePreset() {
+	if (!settings.value) return
+	settings.value.launchArgs = ''
+}
 </script>
 
 <template>
@@ -101,6 +135,32 @@ const messages = defineMessages({
 					<p class="m-0 leading-tight">
 						{{ formatMessage(messages.javaArgumentsDescription) }}
 					</p>
+					<div class="mt-2 flex flex-col gap-2 rounded-xl border border-solid border-surface-5 bg-surface-2 p-3">
+						<div class="flex flex-wrap items-center justify-between gap-2">
+							<div class="flex flex-col gap-1">
+								<span class="font-medium text-contrast">{{ formatMessage(messages.performancePresetTitle) }}</span>
+								<span class="text-sm text-secondary">{{ formatMessage(messages.performancePresetDescription) }}</span>
+							</div>
+							<div class="flex items-center gap-2">
+								<Button
+									v-if="settings.launchArgs !== PERFORMANCE_JVM_ARGS"
+									color="green"
+									@click="applyPerformancePreset"
+								>
+									{{ formatMessage(messages.performancePresetApply) }}
+								</Button>
+								<Button v-else @click="clearPerformancePreset">
+									{{ formatMessage(messages.performancePresetClear) }}
+								</Button>
+							</div>
+						</div>
+						<p
+							v-if="settings.launchArgs === PERFORMANCE_JVM_ARGS"
+							class="m-0 text-sm text-brand"
+						>
+							{{ formatMessage(messages.performancePresetActive) }}
+						</p>
+					</div>
 				</div>
 				<div class="flex flex-col gap-2.5">
 					<h2 class="m-0 text-lg font-semibold text-contrast">
