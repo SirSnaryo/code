@@ -11,6 +11,7 @@ pub(super) async fn create_shortcut(
     profile_name: &str,
     launch_url: &Url,
     output_path: &Path,
+    icon_path: Option<&Path>,
 ) -> Result<()> {
     let contents_dir = output_path.join("Contents");
     let macos_dir = contents_dir.join("MacOS");
@@ -28,11 +29,12 @@ pub(super) async fn create_shortcut(
     )
     .await?;
 
-    tokio::fs::write(
-        resources_dir.join("icon.icns"),
-        include_bytes!("../../../icons/icon.icns"),
-    )
-    .await?;
+    let icon_bytes = if let Some(icon_path) = icon_path {
+        tokio::fs::read(icon_path).await?
+    } else {
+        include_bytes!("../../../icons/icon.icns").to_vec()
+    };
+    tokio::fs::write(resources_dir.join("icon.icns"), icon_bytes).await?;
 
     tokio::fs::write(
         contents_dir.join("Info.plist"),

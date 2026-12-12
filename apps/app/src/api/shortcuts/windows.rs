@@ -23,6 +23,7 @@ pub(super) async fn create_shortcut(
     _profile_name: &str,
     launch_url: &Url,
     output_path: &Path,
+    icon_path: Option<&Path>,
 ) -> Result<()> {
     let target_path = std::env::current_exe()?;
     let working_dir = target_path
@@ -31,6 +32,7 @@ pub(super) async fn create_shortcut(
         .unwrap_or_default();
     let output_path = output_path.to_path_buf();
     let launch_url = launch_url.to_string();
+    let icon_path = icon_path.map(Path::to_path_buf);
 
     tokio::task::spawn_blocking(move || {
         create_windows_shortcut(
@@ -38,6 +40,7 @@ pub(super) async fn create_shortcut(
             target_path,
             working_dir,
             launch_url,
+            icon_path,
         )
     })
     .await
@@ -51,11 +54,14 @@ fn create_windows_shortcut(
     target_path: PathBuf,
     working_dir: PathBuf,
     launch_url: String,
+    icon_path: Option<PathBuf>,
 ) -> std::io::Result<()> {
-    let output_path = windows_wide_path(&output_path);
-    let target_path = windows_wide_path(&target_path);
-    let working_dir = windows_wide_path(&working_dir);
-    let launch_url = windows_wide_string(&launch_url);
+    let output_path_w = windows_wide_path(&output_path);
+    let target_path_w = windows_wide_path(&target_path);
+    let working_dir_w = windows_wide_path(&working_dir);
+    let launch_url_w = windows_wide_string(&launch_url);
+    let icon_source = icon_path.unwrap_or_else(|| target_path.clone());
+    let icon_path_w = windows_wide_path(&icon_source);
 
     // SAFETY:
     // - COM is initialized for this blocking thread before any COM object is created.
@@ -76,17 +82,17 @@ fn create_windows_shortcut(
             None,
             CLSCTX_INPROC_SERVER,
         ))?;
-        windows_result(shortcut.SetPath(windows_pcwstr(&target_path)))?;
-        windows_result(shortcut.SetArguments(windows_pcwstr(&launch_url)))?;
+        windows_result(shortcut.SetPath(windows_pcwstr(&target_path_w)))?;
+        windows_result(shortcut.SetArguments(windows_pcwstr(&launch_url_w)))?;
         windows_result(
-            shortcut.SetWorkingDirectory(windows_pcwstr(&working_dir)),
+            shortcut.SetWorkingDirectory(windows_pcwstr(&working_dir_w)),
         )?;
         windows_result(
-            shortcut.SetIconLocation(windows_pcwstr(&target_path), 0),
+            shortcut.SetIconLocation(windows_pcwstr(&icon_path_w), 0),
         )?;
 
         let persist_file: IPersistFile = windows_result(shortcut.cast())?;
-        windows_result(persist_file.Save(windows_pcwstr(&output_path), true))?;
+        windows_result(persist_file.Save(windows_pcwstr(&output_path_w), true))?;
     }
 
     Ok(())

@@ -1,5 +1,5 @@
 import { invoke } from '@tauri-apps/api/core'
-import { save } from '@tauri-apps/plugin-dialog'
+import { open, save } from '@tauri-apps/plugin-dialog'
 
 import { get_full_path, get_mod_full_path } from '@/helpers/instance'
 
@@ -55,12 +55,35 @@ export async function createInstanceShortcut(instanceName, instanceId, options =
 
 	if (!outputPath) return null
 
+	let iconPath = options.iconPath ?? null
+	if (!iconPath && options.promptForIcon !== false) {
+		const picked = await open({
+			multiple: false,
+			directory: false,
+			filters: [
+				{
+					name: 'Icon files',
+					extensions: ['ico', 'exe', 'dll'],
+				},
+				{
+					name: 'All files',
+					extensions: ['*'],
+				},
+			],
+			title: 'Choose a custom icon (Cancel for default)',
+		})
+		if (picked) {
+			iconPath = typeof picked === 'string' ? picked : picked.path ?? null
+		}
+	}
+
 	return await invoke('plugin:shortcuts|create_instance_shortcut', {
 		instanceName,
 		instanceId,
 		outputPath,
 		server: options.server,
 		singleplayerWorld: options.singleplayerWorld,
+		iconPath,
 	})
 }
 
