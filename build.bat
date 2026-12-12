@@ -7,7 +7,7 @@ for /f "delims=" %%b in ('git rev-parse --abbrev-ref HEAD 2^>nul') do set "BRANC
 if "%BRANCH%"=="" set "BRANCH=unknown"
 
 echo ============================================================
-echo  Modrinth App - ad-free fork build
+echo  BetterModrinth - build
 echo  Branch: %BRANCH%
 echo ============================================================
 echo.
