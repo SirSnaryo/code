@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Button, defineMessages, injectNotificationManager, Input, useVIntl } from '@modrinth/ui'
+import { defineMessages, injectNotificationManager, Input, useVIntl } from '@modrinth/ui'
 import { useQuery } from '@tanstack/vue-query'
 import { computed } from 'vue'
 
@@ -76,20 +76,6 @@ const envVars = debouncedField(
 	(value) => update({ envVars: value }),
 )
 
-function applyPerformancePreset() {
-	javaArgs.model = PERFORMANCE_JVM_ARGS
-	update({ javaArgs: PERFORMANCE_JVM_ARGS })
-}
-
-function clearPerformancePreset() {
-	javaArgs.model = ''
-	update({ javaArgs: '' })
-}
-
-const isPerformancePresetActive = computed(() => (javaArgs.model ?? '').trim() === PERFORMANCE_JVM_ARGS)
-
-const PERFORMANCE_JVM_ARGS =
-	'-XX:+UnlockExperimentalVMOptions -XX:+UseG1GC -XX:G1NewSizePercent=20 -XX:G1ReservePercent=20 -XX:MaxGCPauseMillis=50 -XX:G1HeapRegionSize=32M -XX:+DisableExplicitGC -XX:+ParallelRefProcEnabled -XX:+AlwaysPreTouch -XX:+PerfDisableSharedMem'
 
 const messages = defineMessages({
 	settingsHeading: {
@@ -119,26 +105,6 @@ const messages = defineMessages({
 	enterJavaArguments: {
 		id: 'instance.settings.tabs.java.enter-java-arguments',
 		defaultMessage: 'Enter Java arguments...',
-	},
-	performancePresetTitle: {
-		id: 'instance.settings.tabs.java.performance-preset.title',
-		defaultMessage: 'Performance mode (launcher-side)',
-	},
-	performancePresetDescription: {
-		id: 'instance.settings.tabs.java.performance-preset.description',
-		defaultMessage: 'Applies a strong, safe G1GC JVM argument preset for smoother Minecraft performance. No mods installed. Reversible.',
-	},
-	performancePresetApply: {
-		id: 'instance.settings.tabs.java.performance-preset.apply',
-		defaultMessage: 'Apply performance preset',
-	},
-	performancePresetClear: {
-		id: 'instance.settings.tabs.java.performance-preset.clear',
-		defaultMessage: 'Clear preset',
-	},
-	performancePresetActive: {
-		id: 'instance.settings.tabs.java.performance-preset.active',
-		defaultMessage: 'Performance preset is active.',
 	},
 	javaEnvironmentVariables: {
 		id: 'instance.settings.tabs.java.environment-variables',
@@ -207,7 +173,7 @@ const messages = defineMessages({
 				<h2 class="m-0 text-lg font-semibold text-contrast">
 					{{ formatMessage(messages.javaArguments) }}
 				</h2>
-				<div class="pt-3 flex flex-col gap-2">
+				<div class="pt-3">
 					<Input
 						id="java-args"
 						:model-value="javaArgs.model"
@@ -218,25 +184,6 @@ const messages = defineMessages({
 						@blur="javaArgs.onBlur"
 						@update:model-value="(value) => (javaArgs.model = String(value ?? ''))"
 					/>
-					<div class="flex flex-col gap-2 rounded-xl border border-solid border-surface-5 bg-surface-2 p-3">
-						<div class="flex flex-wrap items-center justify-between gap-2">
-							<div class="flex flex-col gap-1">
-								<span class="font-medium text-contrast">{{ formatMessage(messages.performancePresetTitle) }}</span>
-								<span class="text-sm text-secondary">{{ formatMessage(messages.performancePresetDescription) }}</span>
-							</div>
-							<div class="flex items-center gap-2">
-								<Button v-if="!isPerformancePresetActive" color="green" :disabled="source === 'app'" @click="applyPerformancePreset">
-									{{ formatMessage(messages.performancePresetApply) }}
-								</Button>
-								<Button v-else :disabled="source === 'app'" @click="clearPerformancePreset">
-									{{ formatMessage(messages.performancePresetClear) }}
-								</Button>
-							</div>
-						</div>
-						<p v-if="isPerformancePresetActive" class="m-0 text-sm text-brand">
-							{{ formatMessage(messages.performancePresetActive) }}
-						</p>
-					</div>
 				</div>
 			</section>
 

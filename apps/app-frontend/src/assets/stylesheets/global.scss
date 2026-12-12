@@ -53,6 +53,19 @@
 		rgba(66, 170, 255, 0.15),
 		rgba(0, 0, 0, 0) 100%
 	);
+
+}
+
+:root,
+html,
+.dark-mode,
+.light-mode,
+.oled-mode {
+	/* BetterModrinth gold theme */
+	--color-brand: #f2b233 !important;
+	--color-brand-highlight: rgba(242, 178, 51, 0.25) !important;
+	--color-brand-shadow: rgba(242, 178, 51, 0.7) !important;
+	--color-green: #f2b233 !important;
 }
 
 html.light-mode {

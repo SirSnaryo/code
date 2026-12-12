@@ -113,7 +113,7 @@ struct RestartAfterPendingUpdate(AtomicBool);
 
 fn is_silent_launch_command(command: &str) -> bool {
     let command = command.trim().trim_matches('"').to_ascii_lowercase();
-    command.starts_with("modrinth://launch")
+    command.starts_with("bettermodrinth://launch") || command.starts_with("modrinth://launch")
 }
 
 #[tauri::command]
