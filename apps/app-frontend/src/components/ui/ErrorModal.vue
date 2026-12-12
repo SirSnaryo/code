@@ -161,10 +161,42 @@ const hasDebugInfo = computed(
 		errorType.value === 'directory_move' ||
 		errorType.value === 'minecraft_auth' ||
 		errorType.value === 'state_init' ||
-		errorType.value === 'no_loader_version',
+		errorType.value === 'no_loader_version' ||
+		errorType.value === 'unknown',
 )
 
-const debugInfo = computed(() => error.value.message ?? error.value ?? 'No error message.')
+const debugInfo = computed(() => error.value?.message ?? error.value ?? 'No error message.')
+
+const crashSuggestions = computed(() => {
+	const msg = String(error.value?.message ?? error.value ?? '').toLowerCase()
+	if (!msg || errorType.value !== 'unknown') return []
+	const suggestions: string[] = []
+	if (msg.includes('java') && (msg.includes('not found') || msg.includes('missing') || msg.includes('no java') || msg.includes('invalid java') || msg.includes('java_home'))) {
+		suggestions.push('Java may be missing or misconfigured. Check the instance Java settings (or install the right Java version) and try again.')
+	}
+	if (msg.includes('outofmemory') || msg.includes('out of memory') || msg.includes('oom') || msg.includes('heap space') || msg.includes('-xmx') || msg.includes('could not reserve enough space')) {
+		suggestions.push('This looks like an out-of-memory crash. Lower or adjust RAM allocation for the instance, then relaunch.')
+	}
+	if (msg.includes('fabric') || msg.includes('quilt') || msg.includes('forge') || msg.includes('neoforge') || msg.includes('loader') || msg.includes('modloader')) {
+		suggestions.push('This looks loader-related. Try repairing the instance or reinstalling the selected loader version.')
+	}
+	if (msg.includes('network') || msg.includes('timed out') || msg.includes('timeout') || msg.includes('dns') || msg.includes('connection') || msg.includes('unreachable') || msg.includes('failed to fetch')) {
+		suggestions.push('This looks like a network problem. Check your connection/VPN/firewall and try again.')
+	}
+	if (msg.includes('permission') || msg.includes('access denied') || msg.includes('eacces') || msg.includes('eperm') || msg.includes('read-only')) {
+		suggestions.push('A file permission error occurred. Make sure the launcher has access to its data and instance folders.')
+	}
+	if (msg.includes('no space') || msg.includes('disk full') || msg.includes('enospc') || msg.includes('not enough space') || msg.includes('storage')) {
+		suggestions.push('Your disk may be full. Free up some space and retry.')
+	}
+	if (msg.includes('corrupt') || msg.includes('checksum') || msg.includes('hash mismatch') || msg.includes('invalid zip') || msg.includes('bad zip')) {
+		suggestions.push('A file may be corrupted. Try repairing the instance or re-downloading the affected content.')
+	}
+	if (suggestions.length === 0) {
+		suggestions.push('Try restarting the launcher and launching again. If it keeps happening, copy the debug info below when asking for help.')
+	}
+	return suggestions.slice(0, 4)
+})
 
 const copied = ref(false)
 const copying = ref(false)
@@ -294,7 +326,12 @@ async function inspectDebugInfo(text) {
 					</div>
 				</template>
 				<template v-else>
-					{{ debugInfo }}
+					<div class="flex flex-col gap-3">
+						<p class="m-0">Something went wrong. Here are a few things to try:</p>
+						<ul class="m-0 pl-5">
+							<li v-for="(suggestion, i) in crashSuggestions" :key="i">{{ suggestion }}</li>
+						</ul>
+					</div>
 				</template>
 				<template v-if="hasDebugInfo">
 					<div class="w-full h-[1px] bg-surface-5 mb-3"></div>

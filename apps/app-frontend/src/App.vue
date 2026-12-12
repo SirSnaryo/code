@@ -85,6 +85,7 @@ import ModpackAlreadyInstalledModal from '@/components/ui/modal/ModpackAlreadyIn
 import ModrinthAccountRequiredModal from '@/components/ui/modal/ModrinthAccountRequiredModal.vue'
 import UpdateToPlayModal from '@/components/ui/modal/UpdateToPlayModal.vue'
 import NavButton from '@/components/ui/NavButton.vue'
+import CommandPalette from '@/components/ui/CommandPalette.vue'
 import QuickInstanceSwitcher from '@/components/ui/QuickInstanceSwitcher.vue'
 import SharedInstanceInviteHandler from '@/components/ui/shared-instances/shared-instance-invite-handler/index.vue'
 import SplashScreen from '@/components/ui/SplashScreen.vue'
@@ -561,6 +562,20 @@ const messages = defineMessages({
 	},
 })
 
+let openingCommandPromise = null
+function getOpeningCommandOnce() {
+	if (!openingCommandPromise) {
+		openingCommandPromise = traceStartupStep('Read opening command', get_opening_command).catch(
+			() => null,
+		)
+	}
+	return openingCommandPromise
+}
+
+async function ensureWindowShown() {
+	await invoke('show_window').catch(() => {})
+}
+
 async function setupApp() {
 	tags.initialize()
 	await traceStartupStep('Initialize onboarding checklist', () => onboardingChecklist.initialize())
@@ -679,7 +694,7 @@ async function setupApp() {
 			)
 		})
 
-	traceStartupStep('Read opening command', get_opening_command).then(handleCommand)
+	getOpeningCommandOnce().then(handleCommand)
 	traceStartupStep('Refresh startup credentials', fetchCredentials)
 
 	if (pending_update_toast_for_version !== null) {
@@ -1356,15 +1371,29 @@ async function handleCommand(e) {
 			}
 		}
 	} else if (e.event === 'LaunchInstance') {
-		const instance = await getInstance(e.id).catch(handleError)
-		if (!instance || instance.launch_blocked) return
+		const instance = await getInstance(e.id).catch((err) => {
+			ensureWindowShown()
+			handleError(err)
+		})
+		if (!instance) {
+			ensureWindowShown()
+			return
+		}
+		if (instance.launch_blocked) {
+			ensureWindowShown()
+			return
+		}
 
+		const launchError = (err) => {
+			ensureWindowShown()
+			handleError(err)
+		}
 		if (e.server) {
-			await start_join_server(e.id, e.server).catch(handleError)
+			await start_join_server(e.id, e.server).catch(launchError)
 		} else if (e.singleplayer_world) {
-			await start_join_singleplayer_world(e.id, e.singleplayer_world).catch(handleError)
+			await start_join_singleplayer_world(e.id, e.singleplayer_world).catch(launchError)
 		} else {
-			await run(e.id).catch(handleError)
+			await run(e.id).catch(launchError)
 		}
 	} else if (e.event === 'PlayHostingServer') {
 		await serverPlay.play({ serverId: e.server_id, worldId: e.world_id }).catch(handleError)
@@ -1817,6 +1846,10 @@ provideAppUpdateDownloadProgress(appUpdateDownload)
 		</Transition>
 		<AppSettingsModal ref="appSettingsModal" />
 		<NewUpdateModal ref="newUpdateModal" />
+		<CommandPalette
+			:open-settings="() => appSettingsModal?.show()"
+			:open-create-instance="() => installationModal?.show()"
+		/>
 		<Suspense>
 			<ModrinthAccountRequiredModal ref="modrinthLoginModal" :request-auth="requestModrinthAuth" />
 		</Suspense>
