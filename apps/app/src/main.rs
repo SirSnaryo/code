@@ -111,6 +111,11 @@ fn restart_app(app: tauri::AppHandle) {
 #[derive(Default)]
 struct RestartAfterPendingUpdate(AtomicBool);
 
+fn is_silent_launch_command(command: &str) -> bool {
+    let command = command.trim().trim_matches('"').to_ascii_lowercase();
+    command.starts_with("modrinth://launch")
+}
+
 #[tauri::command]
 async fn set_restart_after_pending_update(
     should_restart: bool,
@@ -194,16 +199,21 @@ fn main() {
 
     builder = builder
         .plugin(tauri_plugin_single_instance::init(|app, args, _cwd| {
+            let mut is_silent_launch = false;
             if let Some(payload) = args.get(1) {
                 tracing::info!("Handling command-line deep link");
                 let payload = payload.clone();
+                is_silent_launch = is_silent_launch_command(&payload);
                 tauri::async_runtime::spawn(api::utils::handle_command(
                     payload,
                 ));
             }
 
-            if let Some(win) = app.get_window("main") {
-                let _ = win.set_focus();
+            if !is_silent_launch {
+                if let Some(win) = app.get_window("main") {
+                    let _ = win.show();
+                    let _ = win.set_focus();
+                }
             }
         }))
         .plugin(tauri_plugin_http::init())

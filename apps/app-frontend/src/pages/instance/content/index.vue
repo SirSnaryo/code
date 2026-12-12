@@ -1653,15 +1653,90 @@ async function handleContentFreeze(item: ContentItem, frozen: boolean) {
 	}
 }
 
+function contentCacheKey(id: string) {
+	return `sirlauncher:instance-content:${id}`
+}
+function readContentCache(id: string): any | null {
+	try {
+		const raw = localStorage.getItem(contentCacheKey(id))
+		if (!raw) return null
+		const parsed = JSON.parse(raw)
+		if (!parsed || parsed.path !== id || !Array.isArray(parsed.contentItems)) return null
+		return parsed
+	} catch {
+		return null
+	}
+}
+function writeContentCache(id: string, data: any) {
+	try {
+		localStorage.setItem(contentCacheKey(id), JSON.stringify(data))
+	} catch {
+		// ignore storage quota
+	}
+}
+
 async function initProjects(cacheBehaviour?: CacheBehaviour, staleTime = 0) {
 	if (!instance.value) return
 
+	const opts = instanceContentQueryOptions(instance.value.id)
+	const cached = queryClient.getQueryData<any>(opts.queryKey)
+
+	// Show cached content immediately; refresh in background when stale.
+	if (
+		cached &&
+		cacheBehaviour !== 'must_revalidate' &&
+		cacheBehaviour !== 'bypass'
+	) {
+		applyContentData(cached)
+		loading.value = false
+		const state = queryClient.getQueryState(opts.queryKey)
+		const isFresh =
+			staleTime > 0 &&
+			typeof state?.dataUpdatedAt === 'number' &&
+			Date.now() - state.dataUpdatedAt < staleTime
+		if (isFresh) return
+		void queryClient
+			.fetchQuery({
+				...opts,
+				queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
+				staleTime: 0,
+			})
+			.then((data) => {
+				applyContentData(data)
+				writeContentCache(instance.value.id, data)
+			})
+			.catch(() => {})
+		return
+	}
+
+	// Persisted fallback cache (survives app restart) for instant first paint.
+	if (cacheBehaviour !== 'must_revalidate' && cacheBehaviour !== 'bypass') {
+		const diskCached = readContentCache(instance.value.id)
+		if (diskCached) {
+			applyContentData(diskCached)
+			loading.value = false
+			void queryClient
+				.fetchQuery({
+					...opts,
+					queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
+					staleTime: 0,
+				})
+				.then((data) => {
+					applyContentData(data)
+					writeContentCache(instance.value.id, data)
+				})
+				.catch(() => {})
+			return
+		}
+	}
+
 	const contentData = await queryClient.fetchQuery({
-		...instanceContentQueryOptions(instance.value.id),
+		...opts,
 		queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
 		staleTime,
 	})
 	applyContentData(contentData)
+	writeContentCache(instance.value.id, contentData)
 }
 
 function applyContentData(contentData: InstanceContentData) {
