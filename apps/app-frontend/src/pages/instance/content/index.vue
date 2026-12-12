@@ -1656,8 +1656,36 @@ async function handleContentFreeze(item: ContentItem, frozen: boolean) {
 async function initProjects(cacheBehaviour?: CacheBehaviour, staleTime = 0) {
 	if (!instance.value) return
 
+	const opts = instanceContentQueryOptions(instance.value.id)
+	const cached = queryClient.getQueryData<any>(opts.queryKey)
+
+	// Show cached content immediately; refresh in background when stale.
+	if (
+		cached &&
+		cacheBehaviour !== 'must_revalidate' &&
+		cacheBehaviour !== 'bypass'
+	) {
+		applyContentData(cached)
+		loading.value = false
+		const state = queryClient.getQueryState(opts.queryKey)
+		const isFresh =
+			staleTime > 0 &&
+			typeof state?.dataUpdatedAt === 'number' &&
+			Date.now() - state.dataUpdatedAt < staleTime
+		if (isFresh) return
+		void queryClient
+			.fetchQuery({
+				...opts,
+				queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
+				staleTime: 0,
+			})
+			.then(applyContentData)
+			.catch(() => {})
+		return
+	}
+
 	const contentData = await queryClient.fetchQuery({
-		...instanceContentQueryOptions(instance.value.id),
+		...opts,
 		queryFn: () => loadInstanceContentData(instance.value.id, cacheBehaviour, handleError),
 		staleTime,
 	})
