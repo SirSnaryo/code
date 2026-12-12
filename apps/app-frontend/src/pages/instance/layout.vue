@@ -366,11 +366,7 @@ async function prefetchLinkedContentCounts(targetInstanceId: string) {
 }
 
 async function ensureCriticalInstanceData(targetInstanceId: string) {
-	await Promise.all([
-		queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId)),
-		ensureCriticalContent(targetInstanceId),
-		prefetchLinkedContentCounts(targetInstanceId),
-	])
+	await queryClient.ensureQueryData(instanceDetailQueryOptions(targetInstanceId))
 }
 
 function isUnmanagedInstanceError(error: unknown) {
@@ -383,6 +379,9 @@ try {
 	if (isUnmanagedInstanceError(error)) await router.replace('/')
 	else handleError(toError(error))
 }
+// Load heavy content in the background so the instance page opens immediately.
+void ensureCriticalContent(instanceId.value).catch(() => undefined)
+void prefetchLinkedContentCounts(instanceId.value).catch(() => undefined)
 
 onBeforeRouteUpdate(async (to, from) => {
 	const targetInstanceId = String(to.params.id ?? '')
@@ -392,6 +391,8 @@ onBeforeRouteUpdate(async (to, from) => {
 	try {
 		await ensureCriticalInstanceData(targetInstanceId)
 		instanceId.value = targetInstanceId
+		void ensureCriticalContent(targetInstanceId).catch(() => undefined)
+		void prefetchLinkedContentCounts(targetInstanceId).catch(() => undefined)
 	} catch (error) {
 		if (isUnmanagedInstanceError(error)) return { path: '/' }
 		handleError(toError(error))
